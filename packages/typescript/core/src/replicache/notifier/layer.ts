@@ -18,10 +18,9 @@ export const makeService = Effect.gen(function* () {
       ReplicacheClientGroupId.useSync(
         (clientGroupId) => new ReplicacheContract.Notification({ clientGroupId, data }),
       ).pipe(
-        Effect.flatMap((notification) =>
-          RealtimeEventHandlers.registry
-            .resolve("/replicache/notification")
-            .pipe(Effect.map((handler) => handler.make(notification))),
+        Effect.zipWith(
+          RealtimeEventHandlers.registry.resolve("/replicache/notification"),
+          (notification, handler) => handler.make(notification),
         ),
         Effect.flatMap(realtime.publish),
       ),
