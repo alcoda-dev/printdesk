@@ -7,7 +7,7 @@
     "sso": "aws sso login --profile dev",
     "sso:prod": "aws sso login --profile prod",
     "sst": "sst",
-    "prepare": "effect-tsgo patch --typescript --oxlint"
+    "prepare": "effect-tsgo patch --typescript --oxlint --tsrs"
   },
   "devDependencies": {
     "@aws-crypto/sha256-js": "catalog:",
