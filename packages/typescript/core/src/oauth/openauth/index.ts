@@ -22,14 +22,14 @@ import { Constants } from "../../utils/constants";
 import { OauthContract } from "../contract";
 import { OpenauthExternalIssuer, OpenauthInternalIssuer } from "./issuer";
 
-import type { ClientInput, RefreshOptions, VerifyOptions } from "@openauthjs/openauth/client";
+import type { ClientInput, VerifyOptions } from "@openauthjs/openauth/client";
 
 export interface OpenauthClientInput extends Omit<ClientInput, "fetch" | "issuer"> {
   issuer: NonNullable<ClientInput["issuer"]>;
   fetch?: (...args: Parameters<typeof globalThis.fetch>) => Promise<Response>;
 }
 
-export interface OpenauthRefreshOptions extends Omit<RefreshOptions, "access"> {
+export interface OpenauthRefreshOptions {
   access?: Redacted.Redacted;
 }
 
