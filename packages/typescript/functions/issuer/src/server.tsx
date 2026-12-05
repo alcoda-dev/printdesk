@@ -13,7 +13,7 @@ import { TenantsContract } from "@printdesk/core/tenants/contract";
 import { Constants } from "@printdesk/core/utils/constants";
 import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
-import * as HttpApiError from "effect/http-api/HttpAPiError";
+import * as HttpApiError from "effect/http-api/HttpApiError";
 import * as HttpBody from "effect/http/HttpBody";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import * as Match from "effect/Match";
