@@ -1,11 +1,11 @@
 [project]
 name = "infra-manager"
 version = "0.0.0"
-requires-python = "==3.14.*"
+requires-python = "==3.15.*"
 dependencies = [
   "aws-lambda-powertools>=3.41.0",
-  "boto3>=1.44.10",
-  "pulumi>=3.277.0",
+  "boto3>=1.44.19",
+  "pulumi>=3.279.0",
   "pulumi-aws>=7.55.0",
   "pulumi-cloudflare>=6.24.0",
   "pulumiverse-time>=0.1.1",
