@@ -71,6 +71,7 @@ export default defineConfig({
       "typescript/explicit-function-return-type": "off",
       "typescript/explicit-module-boundary-types": "off",
       "typescript/no-namespace": "off",
+      "typescript/no-unsafe-class-instance-assignment": "off",
       "typescript/promise-function-async": "off",
       "typescript/no-invalid-void-type": "off",
       "unicorn/no-array-for-each": "off",
