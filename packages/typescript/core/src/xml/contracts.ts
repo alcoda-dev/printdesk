@@ -100,23 +100,21 @@ export namespace XmlRpcContract {
   );
 
   // oxlint-disable-next-line typescript/no-explicit-any
-  export const tupleResponse = <TCodecs extends Array<Schema.ConstraintDecoder<any>>>(
-    ...Codecs: TCodecs
-  ) =>
+  export const tupleResponse = <TCodecs extends Array<Schema.Codec<any>>>(...codecs: TCodecs) =>
     methodResponse({
       params: Schema.Struct({
         param: Schema.Struct({
           value: Schema.Struct({
             array: Schema.Struct({
               data: Schema.Struct({
-                value: Schema.Tuple(Codecs).pipe(Schema.toEncoded),
+                value: Schema.Tuple(codecs).pipe(Schema.toEncoded),
               }),
             }),
           }),
         }),
       }),
     }).pipe(
-      Schema.decodeTo(Schema.Tuple(Codecs), {
+      Schema.decodeTo(Schema.Tuple(codecs), {
         decode: SchemaGetter.transform((response) => response.params.param.value.array.data.value),
         encode: SchemaGetter.forbiddenEncoding,
       }),
@@ -147,14 +145,14 @@ export namespace XmlRpcContract {
     // oxlint-disable-next-line typescript/no-explicit-any
     TCodecs extends Array<ReturnType<typeof member<any, any>>>,
   >(
-    ...Codecs: TCodecs
+    ...codecs: TCodecs
   ) =>
     methodResponse({
       params: Schema.Struct({
-        param: struct(...Codecs).pipe(Schema.toEncoded),
+        param: struct(...codecs).pipe(Schema.toEncoded),
       }),
     }).pipe(
-      Schema.decodeTo(Schema.Tuple(Codecs), {
+      Schema.decodeTo(Schema.Tuple(codecs), {
         decode: SchemaGetter.transform((response) => response.params.param.value.struct.member),
         encode: SchemaGetter.forbiddenEncoding,
       }),
