@@ -11,6 +11,7 @@ import * as RequestResolver from "effect/RequestResolver";
 import * as Schema from "effect/Schema";
 import * as SchemaTransformation from "effect/SchemaTransformation";
 import * as Stream from "effect/Stream";
+import * as Struct from "effect/Struct";
 import * as Tuple from "effect/Tuple";
 
 import { PapercutMfApi, PapercutMfApiRequest, sharedAccountPropertySchemas } from ".";
@@ -28,7 +29,7 @@ import { PapercutMfContract } from "../contract";
 
 import type { ActorsContract } from "../../actors/contract";
 import type { OauthContract } from "../../oauth/contract";
-import type { SharedAccountPropertySchemas } from ".";
+import type { KeyedSharedAccountPropertySchema, SharedAccountPropertySchemas } from ".";
 
 export type ServiceShape = Effect.Success<typeof makeService>;
 
@@ -148,6 +149,7 @@ export const makeService = Effect.gen(function* () {
     ).pipe(Stream.withSpan("PapercutMf.Api.getGroupMembersStream"));
 
   const getSharedAccountProperties = <
+    // oxlint-disable-next-line typescript/no-unnecessary-type-parameters
     const TPropertyKeys extends Array<keyof SharedAccountPropertySchemas>,
   >(
     sharedAccountName: string,
@@ -165,10 +167,12 @@ export const makeService = Effect.gen(function* () {
       Effect.flatMap(
         xmlRpc.response(
           XmlRpcContract.tupleResponse(
-            // oxlint-disable-next-line typescript/no-unsafe-type-assertion effecttsgo/prefer-effect-array
-            ...(propertyKeys.map((key) => sharedAccountPropertySchemas[key]) as {
-              [TKey in keyof TPropertyKeys]: SharedAccountPropertySchemas[TPropertyKeys[TKey]];
-            }),
+            ...Tuple.map(
+              propertyKeys,
+              Struct.lambda<KeyedSharedAccountPropertySchema>(
+                (key) => sharedAccountPropertySchemas[key],
+              ),
+            ),
           ),
         ),
       ),

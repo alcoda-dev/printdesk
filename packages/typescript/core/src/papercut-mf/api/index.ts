@@ -1,29 +1,34 @@
 import * as Context from "effect/Context";
 import * as Request from "effect/Request";
 import * as Schema from "effect/Schema";
-import * as SchemaTransformation from "effect/SchemaTransformation";
+import * as SchemaGetter from "effect/SchemaGetter";
 
 import { GroupsContract } from "../../groups/contracts";
 import { SharedAccountsContract } from "../../shared-accounts/contracts";
 import { UsersContract } from "../../users/contract";
-import { separatedString, StringFromUnknown } from "../../utils";
+import { StringFromUnknown } from "../../utils";
 
 import type { HttpClientError } from "effect/http/HttpClientError";
 import type { HttpClientRequest } from "effect/http/HttpClientRequest";
 import type { HttpClientResponse } from "effect/http/HttpClientResponse";
+import type * as Struct from "effect/Struct";
 import type { Actor } from "../../actors";
 import type { ActorsContract } from "../../actors/contract";
 import type { Oauth } from "../../oauth";
 import type { ServiceShape } from "./layer";
 
-const CommaSeparatedString = separatedString(",");
-
 export const sharedAccountPropertySchemas = {
-  "access-groups": CommaSeparatedString.pipe(
-    Schema.decodeTo(GroupsContract.Name.pipe(Schema.Array), SchemaTransformation.passthrough()),
+  "access-groups": Schema.String.pipe(
+    Schema.decodeTo(GroupsContract.Name.pipe(Schema.Array), {
+      decode: SchemaGetter.split(),
+      encode: SchemaGetter.forbiddenEncoding,
+    }),
   ),
-  "access-users": CommaSeparatedString.pipe(
-    Schema.decodeTo(UsersContract.Username.pipe(Schema.Array), SchemaTransformation.passthrough()),
+  "access-users": Schema.String.pipe(
+    Schema.decodeTo(UsersContract.Username.pipe(Schema.Array), {
+      decode: SchemaGetter.split(),
+      encode: SchemaGetter.forbiddenEncoding,
+    }),
   ),
   "account-id": SharedAccountsContract.PapercutMfId,
   balance: Schema.Finite,
@@ -41,6 +46,15 @@ export const sharedAccountPropertySchemas = {
   restricted: Schema.Boolean,
 } as const;
 export type SharedAccountPropertySchemas = typeof sharedAccountPropertySchemas;
+
+export interface KeyedSharedAccountPropertySchema extends Struct.Lambda {
+  <TSharedAccountPropertyKey extends keyof SharedAccountPropertySchemas>(
+    sharedAccountPropertyKey: TSharedAccountPropertyKey,
+  ): SharedAccountPropertySchemas[TSharedAccountPropertyKey];
+  readonly "~lambda.out": this["~lambda.in"] extends keyof SharedAccountPropertySchemas
+    ? SharedAccountPropertySchemas[this["~lambda.in"]]
+    : never;
+}
 
 export class PapercutMfApiRequest extends Request.Class<
   HttpClientRequest,
