@@ -19,25 +19,29 @@ export namespace LicensesContract {
   export class KeyPair extends Schema.Class<KeyPair, { readonly brand: unique symbol }>("KeyPair")({
     id: EntityId,
     key: Key,
-  }) {}
-
-  export const KeyPairFromString = Schema.TemplateLiteralParser([EntityId, Separator, Key]).pipe(
-    Schema.decodeTo(KeyPair, {
-      decode: SchemaGetter.transformEffect(([id, , key]) =>
-        Schema.encodeEffect(KeyPair)(new KeyPair({ id, key })).pipe(
-          Effect.mapError(Struct.get("issue")),
+  }) {
+    public static readonly FromString = Schema.TemplateLiteralParser([
+      EntityId,
+      Separator,
+      Key,
+    ]).pipe(
+      Schema.decodeTo(this, {
+        decode: SchemaGetter.transformEffect(([id, , key]) =>
+          Schema.encodeEffect(this)(new this({ id, key })).pipe(
+            Effect.mapError(Struct.get("issue")),
+          ),
         ),
-      ),
-      encode: SchemaGetter.transformEffect(({ id, key }) =>
-        Schema.decodeEffect(KeyPair)({ id, key }).pipe(
-          Effect.mapBoth({
-            onSuccess: ({ id, key }) => [id, Separator.literal, key],
-            onFailure: Struct.get("issue"),
-          }),
+        encode: SchemaGetter.transformEffect(({ id, key }) =>
+          Schema.decodeEffect(this)({ id, key }).pipe(
+            Effect.mapBoth({
+              onSuccess: ({ id, key }) => [id, Separator.literal, key],
+              onFailure: Struct.get("issue"),
+            }),
+          ),
         ),
-      ),
-    }),
-  );
+      }),
+    );
+  }
 
   export class Table extends TablesContract.Table<LicensesTable>("licenses")(
     {

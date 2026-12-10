@@ -12,7 +12,7 @@ export namespace BootstrapContract {
   export class Payload extends Schema.Class<Payload, { readonly brand: unique symbol }>(
     "BootstrapPayload",
   )({
-    licenseKeyPair: LicensesContract.KeyPairFromString,
+    licenseKeyPair: LicensesContract.KeyPair.FromString,
     tenant: TenantsContract.Table.Model.mapFields(
       Struct.pick(["name", "slug", "tenantId"]),
     ).mapFields(Struct.renameKeys({ tenantId: "id" })),
