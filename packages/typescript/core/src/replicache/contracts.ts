@@ -6,6 +6,8 @@ import * as HttpServerRespondable from "effect/http/HttpServerRespondable";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
+import * as SchemaGetter from "effect/SchemaGetter";
+import * as Struct from "effect/Struct";
 import * as Tuple from "effect/Tuple";
 
 import { Handler } from "../handlers";
@@ -13,10 +15,32 @@ import { MutationHandlers } from "../handlers/mutations";
 import { PolicyHandlers } from "../handlers/policies";
 import { Models } from "../models";
 import { Permissions } from "../permissions";
-import { ChunkFromArray, EntityId, Version } from "../utils";
+import { ChunkFromArray, EntityId, Separator, TenantId, Version } from "../utils";
 import { Constants } from "../utils/constants";
 
 export namespace ReplicacheContract {
+  export class DatabaseName extends Schema.Class<DatabaseName, { readonly brand: unique symbol }>(
+    "DatabaseName",
+  )({ tenantId: TenantId, userId: EntityId }) {
+    public static readonly FromString = Schema.TemplateLiteralParser([
+      TenantId,
+      Separator,
+      EntityId,
+    ]).pipe(
+      Schema.decodeTo(this, {
+        decode: SchemaGetter.transform(([tenantId, , userId]) => ({ tenantId, userId })),
+        encode: SchemaGetter.transformEffect(({ tenantId, userId }) =>
+          Schema.decodeEffect(this)({ tenantId, userId }).pipe(
+            Effect.mapBoth({
+              onSuccess: ({ tenantId, userId }) => [tenantId, Separator.literal, userId],
+              onFailure: Struct.get("issue"),
+            }),
+          ),
+        ),
+      }),
+    );
+  }
+
   export class Headers extends Schema.Class<Headers, { readonly brand: unique symbol }>("Headers")({
     "X-Replicache-RequestID": Schema.String,
   }) {}

@@ -63,20 +63,6 @@ export const Base64 = Schema.NonEmptyString.check(Schema.isBase64());
 
 export const Separator = Schema.Literal(Constants.SEPARATOR);
 
-export const separatedString = (separator = Constants.SEPARATOR) =>
-  Object.assign(
-    Schema.String.annotate({ description: `a string separated by ${separator}` }).pipe(
-      Schema.check(
-        Schema.isPattern(new RegExp(`^(?:[^${separator}]+(?:${separator}[^${separator}]+)*)?$`)),
-      ),
-      Schema.decodeTo(Schema.Trim.pipe(Schema.Array), {
-        decode: SchemaGetter.transform(String.split(separator)),
-        encode: SchemaGetter.transform(Array.join(separator)),
-      }),
-    ),
-    { separator },
-  );
-
 export const Cost = Schema.Union([Schema.Finite, Schema.FiniteFromString]);
 
 export const IsoTimestamp = Schema.String.check(Schema.isPattern(Constants.ISO_TIMESTAMP_REGEX));

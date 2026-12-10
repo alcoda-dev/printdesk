@@ -57,7 +57,6 @@ import * as TenantsRepository from "../tenants/client/repository/layer";
 import * as UsersMutations from "../users/client/mutations/layer";
 import * as UsersPolicies from "../users/client/policies/layer";
 import * as UsersRepository from "../users/client/repository/layer";
-import { separatedString } from "../utils";
 import * as RoomWorkflowsRepository from "../workflows/client/room/repository/layer";
 import * as SharedAccountWorkflowsPolicies from "../workflows/client/shared-account/policies/layer";
 import * as SharedAccountWorkflowsRepository from "../workflows/client/shared-account/repository/layer";
@@ -221,7 +220,9 @@ export namespace Replicache {
 
     const user = yield* Actor.pipe(Effect.flatMap(Struct.get("assertUser")));
 
-    const name = yield* Schema.encodeEffect(separatedString())([user.tenantId, user.id]);
+    const name = yield* Schema.encodeEffect(ReplicacheContract.DatabaseName.FromString)(
+      new ReplicacheContract.DatabaseName({ tenantId: user.tenantId, userId: user.id }),
+    );
 
     const mutatorRuntime = Actor.layer(user.wrap).pipe(
       Layer.merge(mutationDispatcherLayer),
