@@ -144,7 +144,7 @@ export const makeService = Effect.gen(function* () {
     ),
   );
 
-  const discoverServiceProviderConfig = Effect.gen(function* () {
+  const discoverServiceProviderConfig = yield* Effect.gen(function* () {
     const created = DateTime.makeUnsafe({ year: 2026, month: 7, day: 7 }).pipe(DateTime.toDate);
     const lastModified = created;
     const location = yield* locator.serviceProviderConfig.pipe(Effect.map(Struct.get("href")));
@@ -178,10 +178,10 @@ export const makeService = Effect.gen(function* () {
         location,
       },
     });
-  }).pipe(Effect.withSpan("Scim.discoverServiceProviderConfig"));
+  }).pipe(Effect.cached, Effect.withSpan("Scim.discoverServiceProviderConfig"));
 
-  const discoverResourceTypes = Effect.sync(function () {
-    const record = Effect.all({
+  const discoverResourceTypes = yield* Effect.gen(function* () {
+    const record = yield* Effect.all({
       User: locator.resourceType("User").pipe(
         Effect.map(Struct.get("href")),
         Effect.map(
@@ -212,34 +212,23 @@ export const makeService = Effect.gen(function* () {
       ),
     });
 
-    const list = record.pipe(
-      Effect.map(
-        (record) =>
-          new ScimContract.V2ListResponse({
-            itemsPerPage: Record.size(record),
-            totalResults: Record.size(record),
-            startIndex: 1,
-            Resources: Record.values(record),
-          }),
-      ),
-    );
+    const list = new ScimContract.V2ListResponse({
+      itemsPerPage: Record.size(record),
+      totalResults: Record.size(record),
+      startIndex: 1,
+      Resources: Record.values(record),
+    });
 
     return { record, list } as const;
-  }).pipe(Effect.withSpan("Scim.discoverResourceTypes"));
+  }).pipe(Effect.cached, Effect.withSpan("Scim.discoverResourceTypes"));
 
   const retrieveResourceType = Effect.fn("Scim.retrieveResourceType")(
-    (name: keyof Effect.Success<Effect.Success<typeof discoverResourceTypes>["record"]>) =>
-      discoverResourceTypes.pipe(
-        Effect.flatMap(Struct.get("record")),
-        Effect.map(Struct.get(name)),
-      ),
+    (name: keyof Effect.Success<typeof discoverResourceTypes>["record"]) =>
+      discoverResourceTypes.pipe(Effect.map(Struct.get("record")), Effect.map(Struct.get(name))),
   );
 
-  const userAttributes = yield* ScimContract.v2UserSchemaAttributes;
-  const groupAttributes = yield* ScimContract.v2GroupSchemaAttributes;
-
-  const discoverSchemas = Effect.sync(function () {
-    const record = Effect.all({
+  const discoverSchemas = yield* Effect.gen(function* () {
+    const record = yield* Effect.all({
       [ScimContract.v2UserUri]: locator.schema(ScimContract.v2UserUri).pipe(
         Effect.map(Struct.get("href")),
         Effect.map(
@@ -248,7 +237,7 @@ export const makeService = Effect.gen(function* () {
               id: ScimContract.v2UserUri,
               name: "User",
               description: "User account",
-              attributes: userAttributes,
+              attributes: ScimContract.V2User.schemaAttributes,
               meta: { resourceType: "Schema", location },
             }),
         ),
@@ -261,31 +250,26 @@ export const makeService = Effect.gen(function* () {
               id: ScimContract.v2GroupUri,
               name: "Group",
               description: "Group account",
-              attributes: groupAttributes,
+              attributes: ScimContract.V2Group.schemaAttributes,
               meta: { resourceType: "Schema", location },
             }),
         ),
       ),
     });
 
-    const list = record.pipe(
-      Effect.map(
-        (record) =>
-          new ScimContract.V2ListResponse({
-            itemsPerPage: Record.size(record),
-            totalResults: Record.size(record),
-            startIndex: 1,
-            Resources: Record.values(record),
-          }),
-      ),
-    );
+    const list = new ScimContract.V2ListResponse({
+      itemsPerPage: Record.size(record),
+      totalResults: Record.size(record),
+      startIndex: 1,
+      Resources: Record.values(record),
+    });
 
     return { record, list } as const;
-  }).pipe(Effect.withSpan("Scim.discoverSchemas"));
+  }).pipe(Effect.cached, Effect.withSpan("Scim.discoverSchemas"));
 
   const retrieveSchema = Effect.fn("Scim.retrieveSchema")(
-    (id: keyof Effect.Success<Effect.Success<typeof discoverSchemas>["record"]>) =>
-      discoverSchemas.pipe(Effect.flatMap(Struct.get("record")), Effect.map(Struct.get(id))),
+    (id: keyof Effect.Success<typeof discoverSchemas>["record"]) =>
+      discoverSchemas.pipe(Effect.map(Struct.get("record")), Effect.map(Struct.get(id))),
   );
 
   const queryGroups = Effect.fn("Scim.queryGroups")(function* (filter?: ScimContract.V2Filter) {

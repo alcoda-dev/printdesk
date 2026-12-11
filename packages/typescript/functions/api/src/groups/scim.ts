@@ -59,7 +59,7 @@ export const baseScimV2ResourceTypesGroupLayer = HttpApiBuilder.group(
       .handle(
         "discover",
         Effect.fn("Api.ScimV2ResourceTypes.discover")(() =>
-          scim.discoverResourceTypes.pipe(Effect.flatMap(Struct.get("list"))),
+          scim.discoverResourceTypes.pipe(Effect.map(Struct.get("list"))),
         ),
       )
       .handle(
@@ -85,7 +85,7 @@ export const baseScimV2SchemasGroupLayer = HttpApiBuilder.group(
       .handle(
         "discover",
         Effect.fn("Api.ScimV2Schemas.discover")(() =>
-          scim.discoverSchemas.pipe(Effect.flatMap(Struct.get("list"))),
+          scim.discoverSchemas.pipe(Effect.map(Struct.get("list"))),
         ),
       )
       .handle(

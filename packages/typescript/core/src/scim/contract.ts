@@ -7,6 +7,7 @@ import * as Equal from "effect/Equal";
 import * as HttpServerRespondable from "effect/http/HttpServerRespondable";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import * as Predicate from "effect/Predicate";
+import * as Record from "effect/Record";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import * as SchemaGetter from "effect/SchemaGetter";
@@ -24,7 +25,35 @@ import { ScimLocator } from "./locator";
 
 import type * as SqlError from "effect/sql/SqlError";
 
+declare module "effect/Schema" {
+  namespace Annotations {
+    interface Augment {
+      readonly scimV2SchemaAttribute?: ScimContract.V2SchemaAttribute;
+    }
+  }
+}
+
 export namespace ScimContract {
+  export interface ResolveV2SchemaAttributeAnnotation extends Struct.Lambda {
+    <TSchema extends Schema.Constraint>(
+      constraint: TSchema,
+    ): Schema.Annotations.Bottom<
+      TSchema["Type"],
+      TSchema["~type.parameters"]
+    >["scimV2SchemaAttribute"];
+    readonly "~lambda.out": this["~lambda.in"] extends Schema.Constraint
+      ? Schema.Annotations.Bottom<
+          this["~lambda.in"]["Type"],
+          this["~lambda.in"]["~type.parameters"]
+        >["scimV2SchemaAttribute"]
+      : never;
+  }
+
+  export const resolveV2SchemaAttributeAnnotation =
+    Struct.lambda<ResolveV2SchemaAttributeAnnotation>(
+      (schema) => Schema.resolveAnnotations(schema)?.scimV2SchemaAttribute,
+    );
+
   export const V2ResourceTypeName = Schema.Literals([
     "Schema",
     "ResourceType",
@@ -55,7 +84,7 @@ export namespace ScimContract {
 
   const V2SchemaAttributeUniqueness = Schema.Literals(["none", "server", "global"]);
 
-  interface V2SchemaAttribute {
+  export interface V2SchemaAttribute {
     readonly name: string;
     readonly type: typeof V2SchemaAttributeType.Type;
     readonly subAttributes?: ReadonlyArray<V2SchemaAttribute>;
@@ -87,223 +116,6 @@ export namespace ScimContract {
     uniqueness: V2SchemaAttributeUniqueness.pipe(Schema.optionalKey),
     referenceTypes: Schema.String.pipe(Schema.Array, Schema.optionalKey),
   });
-
-  export const v2UserSchemaAttributes = Effect.sync(() =>
-    Array.make(
-      V2SchemaAttribute.make({
-        name: "id",
-        type: "string",
-        multiValued: false,
-        description: "Unique identifier for the user.",
-        required: true,
-        caseExact: true,
-        mutability: "readOnly",
-        returned: "always",
-        uniqueness: "server",
-      }),
-      V2SchemaAttribute.make({
-        name: "externalId",
-        type: "string",
-        multiValued: false,
-        description: "Unique external identifier for the user.",
-        required: true,
-        caseExact: true,
-        mutability: "readWrite",
-        returned: "default",
-        uniqueness: "server",
-      }),
-      V2SchemaAttribute.make({
-        name: "userName",
-        type: "string",
-        multiValued: false,
-        description: "Unique identifier for the user to use when logging in.",
-        required: true,
-        caseExact: true,
-        mutability: "readWrite",
-        returned: "default",
-        uniqueness: "server",
-      }),
-      V2SchemaAttribute.make({
-        name: "displayName",
-        type: "string",
-        multiValued: false,
-        description: "The name of the user suitable for displaying to end-users.",
-        required: true,
-        caseExact: true,
-        mutability: "readWrite",
-        returned: "default",
-        uniqueness: "none",
-      }),
-      V2SchemaAttribute.make({
-        name: "active",
-        type: "boolean",
-        multiValued: false,
-        description: "A boolean value to indicate whether the user status is active.",
-        required: false,
-        mutability: "readWrite",
-        returned: "default",
-      }),
-      V2SchemaAttribute.make({
-        name: "emails",
-        type: "complex",
-        subAttributes: [
-          V2SchemaAttribute.make({
-            name: "primary",
-            type: "boolean",
-            multiValued: false,
-            description:
-              "A boolean value indicating the 'primary' or preferred attribute value for V2SchemaAttribute attribute, e.g., the preferred mailing address or primary email address. The primary attribute value 'true' MUST appear no more than once.",
-            required: true,
-            mutability: "readWrite",
-            returned: "default",
-          }),
-          V2SchemaAttribute.make({
-            name: "value",
-            type: "string",
-            multiValued: false,
-            description: "The user's email address.",
-            required: true,
-            caseExact: false,
-            mutability: "readWrite",
-            returned: "default",
-            uniqueness: "server",
-          }),
-        ],
-        multiValued: true,
-        description: "Email addresses for the user.",
-        required: true,
-        mutability: "readWrite",
-        returned: "default",
-      }),
-      V2SchemaAttribute.make({
-        name: "roles",
-        type: "complex",
-        subAttributes: [
-          V2SchemaAttribute.make({
-            name: "value",
-            type: "string",
-            multiValued: false,
-            description: "The value of a role.",
-            required: true,
-            caseExact: false,
-            mutability: "readOnly",
-            returned: "default",
-            uniqueness: "none",
-            canonicalValues: UsersContract.Role.literals,
-          }),
-          V2SchemaAttribute.make({
-            name: "display",
-            type: "string",
-            multiValued: false,
-            description: "A human-readable name, primarily used for display purposes.",
-            required: false,
-            caseExact: false,
-            mutability: "readOnly",
-            returned: "default",
-            uniqueness: "none",
-          }),
-          V2SchemaAttribute.make({
-            name: "type",
-            type: "string",
-            multiValued: false,
-            description: "A label indicating the attribute's function.",
-            required: false,
-            caseExact: false,
-            mutability: "readOnly",
-            returned: "default",
-            uniqueness: "none",
-          }),
-          V2SchemaAttribute.make({
-            name: "primary",
-            type: "boolean",
-            multiValued: false,
-            description:
-              "A boolean value indicating the 'primary' or preferred attribute value for this attribute. The primary attribute value 'true' MUST appear no more than once.",
-            required: true,
-            mutability: "readOnly",
-            returned: "default",
-          }),
-        ],
-        multiValued: true,
-        description: "Roles for the user.",
-        required: false,
-        mutability: "readOnly",
-        returned: "default",
-      }),
-    ),
-  );
-
-  export const v2GroupSchemaAttributes = Effect.sync(() =>
-    Array.make(
-      V2SchemaAttribute.make({
-        name: "id",
-        type: "string",
-        multiValued: false,
-        description: "Unique identifier for the group.",
-        required: true,
-        caseExact: true,
-        mutability: "readOnly",
-        returned: "always",
-        uniqueness: "server",
-      }),
-      V2SchemaAttribute.make({
-        name: "externalId",
-        type: "string",
-        multiValued: false,
-        description: "Unique identifier for the group from an external identity provider.",
-        required: true,
-        caseExact: true,
-        mutability: "readWrite",
-        returned: "default",
-        uniqueness: "server",
-      }),
-      V2SchemaAttribute.make({
-        name: "displayName",
-        type: "string",
-        multiValued: false,
-        description: "The name of the group suitable to display to end-users.",
-        required: true,
-        caseExact: true,
-        mutability: "readWrite",
-        returned: "default",
-        uniqueness: "none",
-      }),
-      V2SchemaAttribute.make({
-        name: "members",
-        type: "complex",
-        subAttributes: [
-          V2SchemaAttribute.make({
-            name: "value",
-            type: "string",
-            multiValued: false,
-            description: "Identifier of the member of the group.",
-            required: true,
-            caseExact: false,
-            mutability: "immutable",
-            returned: "default",
-            uniqueness: "none",
-          }),
-          V2SchemaAttribute.make({
-            name: "$ref",
-            type: "reference",
-            referenceTypes: ["User", "Group"],
-            multiValued: false,
-            description: "The URI corresponding to a SCIM resource that is a member of this group.",
-            required: true,
-            caseExact: false,
-            mutability: "immutable",
-            returned: "default",
-            uniqueness: "none",
-          }),
-        ],
-        multiValued: true,
-        description: "A list of members of the group.",
-        required: true,
-        mutability: "readWrite",
-        returned: "default",
-      }),
-    ),
-  );
 
   export const v2UserUri = "urn:ietf:params:scim:schemas:core:2.0:User";
   export const v2GroupUri = "urn:ietf:params:scim:schemas:core:2.0:Group";
@@ -448,21 +260,102 @@ export namespace ScimContract {
   export class V2Group extends CommonAttributes.extend<V2Group>("V2Group")(
     {
       _tag: Schema.tagDefaultOmit("ScimV2Group"),
-      id: EntityId,
-      externalId: GroupsContract.ExternalId,
+      id: EntityId.annotate({
+        scimV2SchemaAttribute: V2SchemaAttribute.make({
+          name: "id",
+          type: "string",
+          multiValued: false,
+          description: "Unique identifier for the group.",
+          required: true,
+          caseExact: true,
+          mutability: "readOnly",
+          returned: "always",
+          uniqueness: "server",
+        }),
+      }),
+      externalId: GroupsContract.ExternalId.annotate({
+        scimV2SchemaAttribute: V2SchemaAttribute.make({
+          name: "externalId",
+          type: "string",
+          multiValued: false,
+          description: "Unique identifier for the group from an external identity provider.",
+          required: true,
+          caseExact: true,
+          mutability: "readWrite",
+          returned: "default",
+          uniqueness: "server",
+        }),
+      }),
       schemas: Schema.Tuple([Schema.Literal(v2GroupUri)]).pipe(
         Schema.mutable,
         Schema.withDecodingDefaultType(Effect.succeed([v2GroupUri] as const)),
         Schema.withConstructorDefault(Effect.succeed([v2GroupUri] as const)),
       ),
-      displayName: GroupsContract.Name,
+      displayName: GroupsContract.Name.annotate({
+        scimV2SchemaAttribute: V2SchemaAttribute.make({
+          name: "displayName",
+          type: "string",
+          multiValued: false,
+          description: "The name of the group suitable to display to end-users.",
+          required: true,
+          caseExact: true,
+          mutability: "readWrite",
+          returned: "default",
+          uniqueness: "none",
+        }),
+      }),
       members: Schema.Struct({ value: EntityId, $ref: Schema.NonEmptyString }).pipe(
         Schema.Array,
         Schema.withDecodingDefaultTypeKey(Effect.sync(Array.empty)),
+        Schema.annotate({
+          scimV2SchemaAttribute: V2SchemaAttribute.make({
+            name: "members",
+            type: "complex",
+            subAttributes: [
+              V2SchemaAttribute.make({
+                name: "value",
+                type: "string",
+                multiValued: false,
+                description: "Identifier of the member of the group.",
+                required: true,
+                caseExact: false,
+                mutability: "immutable",
+                returned: "default",
+                uniqueness: "none",
+              }),
+              V2SchemaAttribute.make({
+                name: "$ref",
+                type: "reference",
+                referenceTypes: ["User", "Group"],
+                multiValued: false,
+                description:
+                  "The URI corresponding to a SCIM resource that is a member of this group.",
+                required: true,
+                caseExact: false,
+                mutability: "immutable",
+                returned: "default",
+                uniqueness: "none",
+              }),
+            ],
+            multiValued: true,
+            description: "A list of members of the group.",
+            required: true,
+            mutability: "readWrite",
+            returned: "default",
+          }),
+        }),
       ),
     },
     { httpApiStatus: 200 },
   ) {
+    public static get schemaAttributes() {
+      return Record.reduce(
+        Struct.map(this.fields, resolveV2SchemaAttributeAnnotation),
+        Array.empty<V2SchemaAttribute>(),
+        (attributes, attribute) => (attribute ? Array.append(attributes, attribute) : attributes),
+      );
+    }
+
     public static get Provisional() {
       return this.mapFields(Struct.omit(["_tag", "id", "meta"]));
     }
@@ -764,27 +657,185 @@ export namespace ScimContract {
 
   export class V2User extends CommonAttributes.extend<V2User>("V2User")({
     _tag: Schema.tagDefaultOmit("ScimV2User"),
-    id: EntityId,
-    externalId: UsersContract.ExternalId,
+    id: EntityId.annotate({
+      scimV2SchemaAttribute: V2SchemaAttribute.make({
+        name: "id",
+        type: "string",
+        multiValued: false,
+        description: "Unique identifier for the user.",
+        required: true,
+        caseExact: true,
+        mutability: "readOnly",
+        returned: "always",
+        uniqueness: "server",
+      }),
+    }),
+    externalId: UsersContract.ExternalId.annotate({
+      scimV2SchemaAttribute: V2SchemaAttribute.make({
+        name: "externalId",
+        type: "string",
+        multiValued: false,
+        description: "Unique external identifier for the user.",
+        required: true,
+        caseExact: true,
+        mutability: "readWrite",
+        returned: "default",
+        uniqueness: "server",
+      }),
+    }),
     schemas: Schema.Tuple([Schema.Literal(v2UserUri)]).pipe(
       Schema.mutable,
       Schema.withDecodingDefaultType(Effect.succeed([v2UserUri] as const)),
       Schema.withConstructorDefault(Effect.succeed([v2UserUri] as const)),
     ),
-    userName: UsersContract.Username,
-    displayName: UsersContract.DisplayName,
-    active: Schema.Boolean,
+    userName: UsersContract.Username.annotate({
+      scimV2SchemaAttribute: V2SchemaAttribute.make({
+        name: "userName",
+        type: "string",
+        multiValued: false,
+        description: "Unique identifier for the user to use when logging in.",
+        required: true,
+        caseExact: true,
+        mutability: "readWrite",
+        returned: "default",
+        uniqueness: "server",
+      }),
+    }),
+    displayName: UsersContract.DisplayName.annotate({
+      scimV2SchemaAttribute: V2SchemaAttribute.make({
+        name: "displayName",
+        type: "string",
+        multiValued: false,
+        description: "The name of the user suitable for displaying to end-users.",
+        required: true,
+        caseExact: true,
+        mutability: "readWrite",
+        returned: "default",
+        uniqueness: "none",
+      }),
+    }),
+    active: Schema.Boolean.annotate({
+      scimV2SchemaAttribute: V2SchemaAttribute.make({
+        name: "active",
+        type: "boolean",
+        multiValued: false,
+        description: "A boolean value to indicate whether the user status is active.",
+        required: false,
+        mutability: "readWrite",
+        returned: "default",
+      }),
+    }),
     emails: Schema.Struct({
       primary: Schema.Union([Schema.Boolean, BooleanFromString]),
       value: UsersContract.Email,
-    }).pipe(Schema.Array),
+    }).pipe(
+      Schema.Array,
+      Schema.annotate({
+        scimV2SchemaAttribute: V2SchemaAttribute.make({
+          name: "emails",
+          type: "complex",
+          subAttributes: [
+            V2SchemaAttribute.make({
+              name: "primary",
+              type: "boolean",
+              multiValued: false,
+              description:
+                "A boolean value indicating the 'primary' or preferred attribute value for V2SchemaAttribute attribute, e.g., the preferred mailing address or primary email address. The primary attribute value 'true' MUST appear no more than once.",
+              required: true,
+              mutability: "readWrite",
+              returned: "default",
+            }),
+            V2SchemaAttribute.make({
+              name: "value",
+              type: "string",
+              multiValued: false,
+              description: "The user's email address.",
+              required: true,
+              caseExact: false,
+              mutability: "readWrite",
+              returned: "default",
+              uniqueness: "server",
+            }),
+          ],
+          multiValued: true,
+          description: "Email addresses for the user.",
+          required: true,
+          mutability: "readWrite",
+          returned: "default",
+        }),
+      }),
+    ),
     roles: Schema.Tuple([
       Schema.Struct({
         primary: Schema.Union([Schema.Boolean, BooleanFromString]),
         value: UsersContract.Role,
       }),
-    ]),
+    ]).annotate({
+      scimV2SchemaAttribute: V2SchemaAttribute.make({
+        name: "roles",
+        type: "complex",
+        subAttributes: [
+          V2SchemaAttribute.make({
+            name: "value",
+            type: "string",
+            multiValued: false,
+            description: "The value of a role.",
+            required: true,
+            caseExact: false,
+            mutability: "readOnly",
+            returned: "default",
+            uniqueness: "none",
+            canonicalValues: UsersContract.Role.literals,
+          }),
+          V2SchemaAttribute.make({
+            name: "display",
+            type: "string",
+            multiValued: false,
+            description: "A human-readable name, primarily used for display purposes.",
+            required: false,
+            caseExact: false,
+            mutability: "readOnly",
+            returned: "default",
+            uniqueness: "none",
+          }),
+          V2SchemaAttribute.make({
+            name: "type",
+            type: "string",
+            multiValued: false,
+            description: "A label indicating the attribute's function.",
+            required: false,
+            caseExact: false,
+            mutability: "readOnly",
+            returned: "default",
+            uniqueness: "none",
+          }),
+          V2SchemaAttribute.make({
+            name: "primary",
+            type: "boolean",
+            multiValued: false,
+            description:
+              "A boolean value indicating the 'primary' or preferred attribute value for this attribute. The primary attribute value 'true' MUST appear no more than once.",
+            required: true,
+            mutability: "readOnly",
+            returned: "default",
+          }),
+        ],
+        multiValued: true,
+        description: "Roles for the user.",
+        required: false,
+        mutability: "readOnly",
+        returned: "default",
+      }),
+    }),
   }) {
+    public static get schemaAttributes() {
+      return Record.reduce(
+        Struct.map(this.fields, resolveV2SchemaAttributeAnnotation),
+        Array.empty<V2SchemaAttribute>(),
+        (attributes, attribute) => (attribute ? Array.append(attributes, attribute) : attributes),
+      );
+    }
+
     public static get Provisional() {
       return this.mapFields(Struct.omit(["_tag", "id", "meta", "roles"]));
     }
