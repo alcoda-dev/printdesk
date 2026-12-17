@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "build": "vpx wrangler deploy --dry-run --outdir dist --minify",
-    "typegen": "vpx wrangler types"
+    "typegen": "vpx wrangler types --include-runtime=false"
   },
   "dependencies": {
     "@printdesk/core": "workspace:^",

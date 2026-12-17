@@ -237,7 +237,7 @@ export class Worker extends $util.ComponentResource implements Link.Linkable {
       siteBuilder(
         `${name}Typegen`,
         {
-          create: "vpx wrangler types",
+          create: "vpx wrangler types --include-runtime=false",
           dir: packagePath,
           triggers: [config, $util.secret(secrets)],
         },

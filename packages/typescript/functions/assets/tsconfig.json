@@ -27,7 +27,7 @@
     "noUnusedParameters": false,
     "noPropertyAccessFromIndexSignature": false,
 
-    "types": ["./worker-configuration.d.ts"],
+    "types": ["@cloudflare/workers-types", "./worker-configuration.d.ts"],
 
     "paths": {
       "@printdesk/core/*": ["../../core/src/*"]
