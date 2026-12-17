@@ -92,6 +92,7 @@ export default defineConfig({
           "effecttsgo/new-promise": "off",
           "effecttsgo/node-builtin-import": "off",
           "effecttsgo/prefer-effect-array": "off",
+          "effecttsgo/prefer-effect-number": "off",
           "effecttsgo/prefer-effect-record": "off",
           "effecttsgo/prefer-effect-string": "off",
         },
