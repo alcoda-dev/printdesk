@@ -25,12 +25,12 @@ export default $config({
         aws: {
           profile: input?.stage === "prod" ? "prod" : "dev",
           region: awsRegion,
-          version: "7.54.0",
+          version: "7.58.0",
         },
         azuread: { version: "6.11.1" },
         cloudflare: {
           apiToken: cloudflareApiToken,
-          version: "6.21.0",
+          version: "6.25.0",
         },
         command: { version: "1.2.1" },
         docker: { version: "4.11.2" },
